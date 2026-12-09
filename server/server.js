@@ -77,6 +77,8 @@ const googleAuth = require('./google-auth.js')(roomStore, arenaStore, { dataDir:
 // sign up and log in with an email and a password (email-auth.js)
 const emailAuth = require('./email-auth.js')(roomStore, { dataDir: DATA_DIR, cloudOf: (id) => getCloudSave(id) });
 const roomCodes = require('./room-codes.js')(roomStore, { known: (code) => rooms.has(code) || Object.hasOwn(saved, code), opened: (code) => { room(code); markDirty(); } });
+// buying coins with money through Wire (wire-pay.js); off unless WIRE_SECRET_KEY and WIRE_WEBHOOK_SECRET are set
+const wirePay = require('./wire-pay.js')(roomStore, { credit: (id, operation, coins) => buyCoins(id, operation, coins) });
 const adminStats = require('./admin-stats.js')({ roomStore, dataDir: DATA_DIR, live: () => ({ ...counts(), rooms: rooms.size }) });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png',
@@ -111,6 +113,7 @@ function serveStatic(req, res) {
   if (url.pathname === '/api/auth') return emailAuth.handle(req, res);
   if (url.pathname === '/api/room') return roomCodes.handle(req, res);
   if (url.pathname === '/api/save') return handleSaveRequest(req, res);
+  if (url.pathname === '/api/pay' || url.pathname === '/api/pay/webhook') return wirePay.handle(req, res, url.pathname);
   if (url.pathname === '/api/voice' || url.pathname.startsWith('/api/voice/')) return voice.handle(req, res, url.pathname);
   if (url.pathname === '/api/email/confirm' || url.pathname === '/api/email/stop') return parentEmail.handle(req, res, url);
   if (adminStats.handle(req, res, url.pathname)) return;
@@ -491,6 +494,19 @@ async function payPlayer(id, operation, coins, xp) {
   } catch (error) {
     console.error('Could not grant server-validated reward:', error.message);
     for (const c of here) c.send({ t: 'wallet-result', op: operation, accepted: false, reason: 'storage', wallet: c.wallet });
+  }
+}
+/** Pays coins bought with money (wire-pay.js) into player `id`'s wallet once per `operation`, with no daily earn cap, and
+ *  tells every connection of that player here. Throws when the store fails, so Wire sends the webhook again. */
+async function buyCoins(id, operation, coins) {
+  const outcome = await roomStore.mutateWallet(id, operation, (wallet) => (wallet.coins > WALLET_MAX - coins
+    ? { changed: false, result: { accepted: false, reason: 'limit' } }
+    : { changed: true, wallet: { coins: wallet.coins + coins, xp: wallet.xp }, result: { accepted: true } }));
+  if (!outcome.result.accepted) console.error(`Wire: ${operation} was paid but its coins were refused (${outcome.result.reason}); refund it by hand`);
+  for (const c of conns) {
+    if (!c.player || c.player.id !== id) continue;
+    c.wallet = outcome.wallet; c.inventory = outcome.inventory;
+    c.send({ t: 'wallet-result', op: operation, ...outcome.result, wallet: outcome.wallet });
   }
 }
 async function mutateSharedWrestling(r, mutate) {
