@@ -2,85 +2,163 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Бөхийн Барилдаан</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
 <style>
-  html,body{margin:0;height:100%;background:#07080f;color:#f3e9d2;font-family:'Russo One',Impact,system-ui,sans-serif;overflow:hidden}
+  @font-face{font-family:NaadamyDisplay;src:url(fonts/NaadamyDisplay.ttf) format('truetype');font-display:swap}
+  @font-face{font-family:NaadamyBody;src:url(fonts/NaadamyBody.ttf) format('truetype');font-display:swap}
+  @font-face{font-family:NaadamyPixel;src:url(fonts/NaadamyPixel.ttf) format('truetype');font-display:swap}
+  :root{--ink:#3a1e08;--paper:#f6dca8;--btn:#fbe8c2;--btnOn:#f1d7a6;--prim:#e9a24a;--primOn:#d98f35;--edge:#8a4b1f;--edgeD:#5a2d10;--edgeL:#e5a157;--ring:#c99a5a;--gold:#f7c646;--red:#e14b3d;--blue:#3f76db}
+  html,body{margin:0;height:100%;background:#2b1e2e;color:var(--ink);font-family:NaadamyBody,Nunito,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
   #wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9}
-  canvas#cv{width:100%;height:100%;display:block}
-  .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:rgba(8,10,24,.78);padding:16px;box-sizing:border-box;overflow:auto}
+  canvas#cv,canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+  canvas#cv{image-rendering:pixelated}
+  .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;background:rgba(43,30,46,.45);padding:14px;box-sizing:border-box;overflow:auto}
   .hidden{display:none!important}
-  h1{font-size:clamp(30px,6vw,70px);margin:0;color:#f2c14e;letter-spacing:2px;text-shadow:0 4px 0 #8c1520,0 0 34px rgba(242,193,78,.45)}
-  h2{margin:0;font-size:clamp(20px,3.4vw,36px);color:#f2c14e}
-  .sub{opacity:.85;margin-top:-4px;font-size:clamp(12px,1.6vw,18px)}
-  button{font:inherit;font-size:clamp(13px,1.8vw,20px);padding:10px 24px;border-radius:10px;border:2px solid #f2c14e;background:#1c2756;color:#fff;cursor:pointer;min-width:min(320px,80vw)}
-  button:hover,button:focus-visible{background:#c8202e;outline:none}
-  button.small{min-width:0;padding:8px 16px;font-size:clamp(12px,1.5vw,16px)}
-  .cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
-  .card{background:#121836;border:3px solid #2e3768;border-radius:12px;padding:8px;cursor:pointer;width:clamp(120px,18vw,190px);transition:transform .12s,border-color .12s}
-  .card:hover{border-color:#f2c14e;transform:translateY(-4px)}
-  .card canvas{width:100%;aspect-ratio:184/200;display:block;border-radius:8px;background:radial-gradient(circle at 50% 70%,#3a2a4a,#0c0e1c)}
-  .card .nm{font-size:clamp(14px,2vw,22px);color:#f2c14e;margin-top:6px}
-  .card .tt{font-family:system-ui,sans-serif;font-size:12px;opacity:.8}
-  .help{font-family:system-ui,sans-serif;font-size:clamp(11px,1.25vw,14px);line-height:1.55;max-width:860px;text-align:left;background:rgba(0,0,0,.35);border:1px solid #2e3768;border-radius:10px;padding:10px 16px;columns:2;column-gap:28px}
-  .help b{color:#f2c14e}
-  kbd{background:#222b55;border:1px solid #4b5694;border-radius:4px;padding:0 5px;font-family:inherit}
-  input{font:inherit;font-size:22px;text-transform:uppercase;padding:8px 12px;width:170px;text-align:center;border-radius:8px;border:2px solid #f2c14e;background:#0b0d16;color:#fff;letter-spacing:4px}
+  .panel{background:var(--paper);border:3px solid var(--edge);border-radius:6px;box-shadow:0 0 0 2px var(--edgeD),inset 0 0 0 3px var(--edgeL),0 6px 0 rgba(0,0,0,.25);padding:14px 20px;display:flex;flex-direction:column;align-items:center;gap:9px;max-width:min(880px,94%);box-sizing:border-box}
+  h1{font-family:NaadamyDisplay,Rubik,Impact,sans-serif;font-size:clamp(28px,5.6vw,64px);margin:0;color:var(--gold);letter-spacing:1px;text-shadow:0 4px 0 var(--edgeD),0 0 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink)}
+  h2{font-family:NaadamyDisplay,Rubik,Impact,sans-serif;margin:0;font-size:clamp(20px,3.2vw,34px);color:var(--ink)}
+  .sub{font-family:NaadamyPixel,monospace;font-size:clamp(12px,1.6vw,18px);color:#fff3c4;text-shadow:2px 2px 0 var(--ink)}
+  #myTitle{font-family:NaadamyPixel,monospace;font-size:clamp(12px,1.5vw,16px);color:var(--edge)}
+  button{font-family:NaadamyDisplay,Rubik,sans-serif;font-size:clamp(13px,1.8vw,19px);padding:9px 22px;border-radius:6px;border:2px solid var(--ring);border-bottom:4px solid var(--edge);background:var(--btn);color:var(--ink);cursor:pointer;min-width:min(330px,78vw)}
+  button:hover,button:focus-visible{background:var(--btnOn);outline:none}
+  button.prim{background:var(--prim);border-color:#f7c98a;border-bottom-color:var(--edge)}
+  button.prim:hover,button.prim:focus-visible{background:var(--primOn)}
+  button.small{min-width:0;padding:7px 16px;font-size:clamp(12px,1.5vw,16px)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(680px,88vw)}
+  .grid button{min-width:0;width:100%}
+  .grid button small{display:block;font-family:NaadamyBody,sans-serif;font-size:clamp(10px,1.2vw,13px);opacity:.8;font-weight:700}
+  .cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .card{background:var(--btn);border:3px solid var(--ring);border-bottom-width:5px;border-color:var(--ring) var(--ring) var(--edge);border-radius:6px;padding:8px;cursor:pointer;width:clamp(130px,19vw,200px);transition:transform .12s}
+  .card:hover{transform:translateY(-4px);border-color:var(--red)}
+  .card canvas{width:100%;aspect-ratio:80/84;display:block;border-radius:4px;background:linear-gradient(#9fd8f7 0 62%,#76b947 62%);image-rendering:pixelated}
+  .card .nm{font-family:NaadamyDisplay,sans-serif;font-size:clamp(14px,2vw,21px);margin-top:6px}
+  .card .tt{font-size:12px;line-height:1.35}
+  .help{font-size:clamp(11px,1.2vw,14px);line-height:1.5;text-align:left;columns:2;column-gap:26px;max-height:52vh;overflow:auto}
+  .help b{color:var(--edge)}
+  .help h3{font-family:NaadamyDisplay,sans-serif;font-size:1.05em;margin:.5em 0 .2em;break-after:avoid}
+  .help p{margin:.15em 0;break-inside:avoid}
+  kbd{background:var(--btn);border:1px solid var(--ring);border-bottom-width:2px;border-radius:3px;padding:0 5px;font-family:NaadamyPixel,monospace;font-size:.95em}
+  input{font-family:NaadamyPixel,monospace;font-size:22px;text-transform:uppercase;padding:7px 12px;width:170px;text-align:center;border-radius:6px;border:2px solid var(--edge);background:#fff8e6;color:var(--ink);letter-spacing:4px}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
-  #netStatus{font-family:system-ui,sans-serif;min-height:1.4em;font-size:clamp(13px,1.6vw,18px)}
-  #netStatus b{font-family:'Russo One',Impact,sans-serif;color:#f2c14e;font-size:1.6em;letter-spacing:4px}
-  #msg{color:#ff8a7a;font-family:system-ui,sans-serif;min-height:1.2em}
+  #netStatus{min-height:1.4em;font-size:clamp(13px,1.6vw,18px)}
+  #netStatus b{font-family:NaadamyPixel,monospace;color:var(--red);font-size:1.6em;letter-spacing:4px}
+  #msg{color:var(--red);min-height:1.2em;font-weight:700}
+  #touch{position:absolute;inset:0;pointer-events:none}
+  #touch button{pointer-events:auto;position:absolute;min-width:0;width:13%;aspect-ratio:1;padding:0;border-radius:50%;opacity:.72;font-family:NaadamyPixel,monospace;font-size:clamp(12px,2.4vw,22px);touch-action:none}
+  #touch button.on{opacity:1;background:var(--prim)}
+  #touch .pad{width:10%}
 </style>
 </head>
 <body>
 <div id="wrap">
+  <canvas id="gl"></canvas>
   <canvas id="cv" width="960" height="540"></canvas>
 
   <div id="menu" class="ov">
     <h1>БӨХИЙН БАРИЛДААН</h1>
-    <div class="sub">Монгол бөхийн тулаант тоглоом</div>
-    <div id="msg"></div>
-    <button data-mode="cpu">Компьютертэй барилдах</button>
-    <button data-mode="local">2 тоглогч (нэг компьютер)</button>
-    <button data-mode="online">Онлайн найзтайгаа</button>
-    <div class="help">
-      <b>Удирдлага (ганцаараа / онлайн)</b><br>
-      Хөдлөх: <kbd>W A S D</kbd> эсвэл сумнууд · Харайх <kbd>W</kbd> · Суух <kbd>S</kbd><br>
-      <kbd>J</kbd> хөнгөн цохилт · <kbd>K</kbd> хүчтэй цохилт · <kbd>L</kbd> өшиглөлт · <kbd>I</kbd> барьж шидэх<br>
-      Хамгаалах: ар тийшээ барих (доод цохилтыг суугаад хамгаална)<br>
-      <b>2 тоглогч:</b> 1-р: <kbd>WASD</kbd> + <kbd>F G H</kbd>, шидэх <kbd>R</kbd> · 2-р: сумнууд + <kbd>, . /</kbd>, шидэх <kbd>M</kbd> (эсвэл Numpad 1 2 3 0)<br>
-      <b>Тусгай мэх</b> (урагш = өрсөлдөгч рүү)<br>
-      ↓ ↘ → + <kbd>K</kbd> — Бүргэдийн дайралт<br>
-      ← → + <kbd>J</kbd> — Арслангийн давшилт<br>
-      Суугаад <kbd>K</kbd> — Өргөлт (агаарт хөөргөнө) · Суугаад <kbd>L</kbd> — Тах (унагана)<br>
-      ↓ (тавиад) ↓ + <kbd>K</kbd> — <b>СУПЕР</b> (ХҮЧ дүүрсэн үед)<br>
-      Шидүүлэх агшинд <kbd>I</kbd> — шидэлтээс мултрах<br>
-      <b>Комбо</b> (цохилт оногдож байхад дараагийнхыг дар)<br>
-      J J K — Төмөр нударга · J J K ↓↘→K — Тэнгэрийн бүргэд<br>
-      J J K ←→J — Арслангийн хүч · J L ←→J — Хөх чоно<br>
-      суу J, J, K, ↓↘→K — Хангарьдын дэвэлт · суу J, L — Гадна тах
+    <div class="sub">Naadamy · Монгол бөхийн 3D барилдаан</div>
+    <div class="panel">
+      <div id="myTitle"></div>
+      <div id="msg"></div>
+      <div class="grid">
+        <button class="prim" data-mode="naadam">Наадам<small>9 даваа, Начингаас Аварга хүртэл</small></button>
+        <button data-mode="cpu">Компьютертэй<small>3 барилдаанаас 2 унагасан нь</small></button>
+        <button data-mode="local">2 тоглогч<small>нэг компьютер дээр</small></button>
+        <button data-mode="online">Онлайн найзтайгаа<small>өрөөний кодоор</small></button>
+        <button data-mode="practice">Дасгал<small>хөдөлдөггүй түнш, мэх, хариу мэхээ сур</small></button>
+        <button id="btnMoves">Мэхний ном<small>дүрэм, удирдлага, мэх, хариу мэх</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="moves" class="ov hidden">
+    <div class="panel">
+      <h2>Мэхний ном</h2>
+      <div class="help">
+        <h3>Бөхийн дүрэм (Халх)</h3>
+        <p>Өвдөг, тохой, нуруу, мөр, толгой газарт хүрвэл <b>унасан</b>. Алга газар тулж болно: <b>ГАР ТУЛЛАА</b> гэвэл унаагүй. Цаг хугацаа, жингийн ангилал байхгүй.</p>
+        <p>Цохих, алгадах, өшиглөх, хоолой боох, үс, нүүр, бэлгэ эрхтэн барих, үе мушгих хориотой. Энэ тоглоомд ийм үйлдэл байхгүй.</p>
+        <p><b>Тэнцвэр</b>: мэх бүр түүнийг барна. Мэх тэнцвэрийг дуусгавал унана. <b>Тэнхээ</b>: мэх бүр тэнхээ зарцуулна. Ядарсан бөхийн мэх сул, түүнд орох мэх хүчтэй.</p>
+        <p>Хэн ч дайрахгүй бол засуул, шүүгч <b>БАРИЛЦАА</b> зарлаж, барьцанд оруулна. Барьцанд зогсвол <b>САНУУЛГА</b> авч тэнхээ алдана.</p>
+        <h3>Удирдлага: нэг товч, нэг мэх</h3>
+        <p><kbd>A</kbd> <kbd>D</kbd> / ← → алхах, хоёр дарвал гүйх / ухрах · <kbd>W</kbd> / ↑ товшвол тойрох · <kbd>S</kbd> / ↓ барьвал намхан зогсох</p>
+        <p><kbd>J</kbd> <b>Барих</b>: зодог руу гар сунгах. Барьцанд: <b>түлхэх</b> · <kbd>A</kbd>+<kbd>J</kbd> барилт салгах · <kbd>S</kbd>+<kbd>J</kbd> барилт сайжруулах</p>
+        <p><kbd>K</kbd> Барьцанд <b>татах</b>. Барьцгүй үед <b>хөл шүүрэх</b></p>
+        <p><kbd>L</kbd> Барьцанд <b>дотор дэгээ</b>. Барьцгүй үед <b>тах</b> · <kbd>O</kbd> <b>гадна дэгээ</b></p>
+        <p><kbd>U</kbd> <b>Гуя</b> · <kbd>I</kbd> <b>Өргөх</b> · <kbd>H</kbd> <b>Мушгих</b></p>
+        <p><kbd>Space</kbd> <b>ХАРИУ</b>: түүний мэх эхлэх үед (нэр нь гарахад) дар, зөв хариуг өөрөө сонгоно. Эрт дарвал хоосон өнгөрч, хэсэг хүлээнэ.</p>
+        <p><b>2 тоглогч:</b> 1-р <kbd>WASD</kbd>, <kbd>F</kbd> барих, <kbd>G</kbd> татах, <kbd>H</kbd> дэгээ, <kbd>R</kbd> гуя, <kbd>T</kbd> өргөх, <kbd>Y</kbd> гадна дэгээ, <kbd>V</kbd> мушгих, <kbd>Q</kbd> хариу ·
+          2-р сумнууд, <kbd>K</kbd> <kbd>L</kbd> <kbd>;</kbd> <kbd>I</kbd> <kbd>O</kbd> <kbd>P</kbd> <kbd>,</kbd> <kbd>/</kbd> (эсвэл Numpad 1 2 3 4 5 6 . 0)</p>
+        <h3>Барилт</h3>
+        <p>Түрүүлж барьсан нь <b>БАРИЛТ ДАВУУ</b>: мэх нь хүчтэй.</p>
+        <h3>Түлхэх, татах</h3>
+        <p><b>Түлхвэл</b> тэр эсрэг түлхэж <b>урагш нална</b>. <b>Татвал</b> тэр эсэргүүцэж <b>хойш нална</b>.</p>
+        <p>Налсан чиглэлийг нь ашигласан мэх <b>хоёр дахин</b> хүчтэй. Түлхээд (J) гэнэт тат (K), урагш ирэхэд нь дэгээд (L)!</p>
+        <h3>Мэх</h3>
+        <p><b>Дотор дэгээ</b>, <b>гуя</b>, <b>мушгих</b>: урагш налсныг · <b>Гадна дэгээ</b>, <b>өргөх</b>, <b>хөл шүүрэх</b>: хойш налсныг</p>
+        <p><b>Өргөх</b>-д тэнхээ 30 хэрэгтэй; том нь жижгийг амар өргөнө, ядарсныг амар өргөнө</p>
+        <p><b>Тах</b>: алхаж буй хөлийг нь тосож унагах (хөдөлж байгаа бөхөд хоёр дахин)</p>
+        <p>Мэхүүдээ <b>холбо</b>: эхнийх нь тэнцвэрийг барьж, тэр тогтохоос өмнө дараагийнх нь илүү хүчтэй орно.</p>
+        <h3>Хариу мэх</h3>
+        <p><kbd>Space</kbd> хангалттай. Гараар хийх бол мэх орох агшинд: дэгээ, тах <b>↑</b> · гуя, өргөх <b>↓</b> · мушгих <b>→</b> · хөл шүүрэх <b>↓ ←</b></p>
+        <p>Хариу мэх барилтын давуу эрхийг авна, тэнцвэр нь дууссан дайрагчийг унагана.</p>
+        <h3>Унасны дараа</h3>
+        <p>Унасан мэхийг удаашруулж <b>давтан үзүүлнэ</b>. Товч дарвал алгасна.</p>
+        <h3>Дүрийн мэх</h3>
+        <p><b>Тэмүүлэн</b> дотор дэгээ (L) · <b>Болд</b> өргөх (I) · <b>Хүрэлбаатар</b> хөл шүүрэх (K)</p>
+        <p>Ялагч гараа өргөж, унасан бөх доогуур нь гарна. Дараа нь ялагч бүргэд мэт дэвнэ.</p>
+      </div>
+      <button class="small" id="movesBack">Буцах</button>
     </div>
   </div>
 
   <div id="select" class="ov hidden">
-    <h2 id="selTitle">Бөхөө сонго</h2>
-    <div class="cards" id="cards"></div>
-    <button class="small" id="selBack">Буцах</button>
+    <div class="panel">
+      <h2 id="selTitle">Бөхөө сонго</h2>
+      <div class="cards" id="cards"></div>
+      <button class="small" id="selBack">Буцах</button>
+    </div>
   </div>
 
   <div id="online" class="ov hidden">
-    <h2>Онлайн барилдаан</h2>
-    <div id="netStatus">Өрөө үүсгэ, эсвэл найзынхаа кодоор нэгд.</div>
-    <button id="btnHost">Өрөө үүсгэх</button>
-    <div class="row">
-      <input id="joinCode" maxlength="5" placeholder="КОД" autocomplete="off">
-      <button class="small" id="btnJoin">Нэгдэх</button>
+    <div class="panel">
+      <h2>Онлайн барилдаан</h2>
+      <div id="netStatus">Өрөө үүсгэ, эсвэл найзынхаа кодоор нэгд.</div>
+      <button class="prim" id="btnHost">Өрөө үүсгэх</button>
+      <div class="row">
+        <input id="joinCode" maxlength="5" placeholder="КОД" autocomplete="off">
+        <button class="small" id="btnJoin">Нэгдэх</button>
+      </div>
+      <button class="small" id="netBack">Буцах</button>
     </div>
-    <button class="small" id="netBack">Буцах</button>
+  </div>
+
+  <div id="result" class="ov hidden">
+    <div class="panel">
+      <h2 id="resHead"></h2>
+      <div id="resBody"></div>
+      <button class="prim" id="resNext">Дараагийн даваа</button>
+      <button class="prim" id="resAgain">Наадмыг дахин эхлэх</button>
+      <button class="small" id="resMenu">Цэс</button>
+    </div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <button class="pad" data-k="KeyW" style="left:9%;top:52%">▲</button>
+    <button class="pad" data-k="KeyS" style="left:9%;top:78%">▼</button>
+    <button class="pad" data-k="KeyA" style="left:1.5%;top:65%">◄</button>
+    <button class="pad" data-k="KeyD" style="left:16.5%;top:65%">►</button>
+    <button data-k="KeyJ" style="right:16%;top:46%">Барих</button>
+    <button data-k="KeyK" style="right:2%;top:46%">Татах</button>
+    <button data-k="KeyL" style="right:30%;top:46%">Дэгээ</button>
+    <button data-k="KeyU" style="right:16%;top:72%">Гуя</button>
+    <button data-k="KeyI" style="right:2%;top:72%">Өргөх</button>
+    <button data-k="Space" style="right:30%;top:72%">Хариу</button>
   </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="render3d.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="game.js"></script>
 </body>
