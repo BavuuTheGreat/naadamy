@@ -102,6 +102,12 @@ function serveStatic(req, res) {
     if (!PRODUCTION) info.urls = lanIPs().map((ip) => `http://${ip}:${actualPort}/`); // the LAN addresses are for a home network only, never published
     return res.end(JSON.stringify(info));
   }
+  if (url.pathname === '/api/pay/wire/webhook') {
+    // shortcut: only answers 2xx so Wire accepts the endpoint; nothing is unlocked yet. Verify the signature and record the payment once Wire's docs are in.
+    req.resume();
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return res.end('{"ok":true}');
+  }
   if (url.pathname === '/api/basar') {
     if (req.method === 'POST' && !aiAllowed(clientIp(req))) { res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '900' }); return res.end('{"ok":false,"reason":"busy"}'); }
     return basar.handle(req, res);
