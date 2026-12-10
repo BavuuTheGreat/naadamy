@@ -167,6 +167,9 @@ public sealed partial class Game
             g.Gap(12); EmailCard(g);
             g.Gap(12); PinCard(g);
             g.Gap(12);
+            // the parent PIN is already behind us here, so the pass window opens straight away
+            if (PassSoldHere && g.Btn(g.HasPass ? "√ " + Loc.L("Наадамын эрх нээлттэй", "Naadam pass is open") : Loc.L("Наадамын эрх авах · ", "Get the Naadam pass · ") + PASS_PRICE)) g.Later(() => { if (!g.HasPass) g.Open(new PassModal()); });
+            g.Gap(12);
             GUILayout.BeginVertical(g.sPanel);
             GUILayout.Label("<b>" + Loc.L("Тохиргоо, хүртээмж", "Settings & accessibility") + "</b>", g.sTitle);
             if (g.Btn(Loc.L("Тохиргоо нээх", "Open settings"))) g.Later(() => g.Open(new SettingsModal()));
@@ -765,6 +768,7 @@ public sealed partial class Game
             GUILayout.Label("<b>" + Loc.L("Үнэ", "Prices") + "</b>", g.sTitle);
             Price(g, Loc.L("Үнэгүй", "Free"), "0₮" + Loc.L(" / үүрд", " / forever"), new[] { Loc.L("Нутаг, бүх хичээл", "Nutag and every lesson"), Loc.L("Басарын офлайн мэдлэг", "Basar’s offline knowledge"), Loc.L("Дурсамжийн ном", "Memory book"), Loc.L("Улаанбаатар, Төв, Хэнтий, Түүхийн аяллын 1-р бүлэг", "Ulaanbaatar, Töv, Khentii, story chapter 1"), Loc.L("Монгол бичгийн эгшиг үсэг", "Mongol script vowels") }, null);
             if (PassSoldHere) Price(g, Loc.L("Наадамын эрх", "Naadam pass"), PASS_PRICE + Loc.L(" / нэг удаа", " / once"), new[] { Loc.L("Хэнтийгээс цааших 19 аймаг", "The 19 provinces after Khentii"), Loc.L("Түүхийн аяллын 2-р бүлгээс цааш", "Story chapters from the 2nd on"), Loc.L("Монгол бичиг: үе, анхны үгс", "Mongol script: syllables, first words"), Loc.L("Эрийн гурван наадам хязгааргүй (эрхгүй бол өдөрт 3)", "Naadam games without limits (3 a day without it)"), Loc.L("Найзуудтайгаа тоглох, онлайн арена", "Playing with friends, the online arena") }, null);
+            if (PassSoldHere && !g.HasPass && g.Btn(Loc.L("Наадамын эрх авах · ", "Get the Naadam pass · ") + PASS_PRICE)) g.Later(g.OpenPass);
             Price(g, Loc.L("Сургууль, сум", "Schools & soums"), "0₮" + Loc.L(" / үнэгүй", " / free"), new[] { Loc.L("Төрийн сургууль, цэцэрлэг", "Public schools & kindergartens"), Loc.L("Багшийн самбар", "Teacher dashboard"), Loc.L("Ангиараа Нутагт хамт тоглох", "Whole class plays together in Nutag") }, null);
             GUILayout.EndVertical();
             GUILayout.BeginVertical(g.sPanel);
