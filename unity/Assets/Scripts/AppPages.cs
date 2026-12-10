@@ -762,8 +762,9 @@ public sealed partial class Game
                 ("🔒", "", Loc.L("Профайл зөвхөн таны төхөөрөмж дээр, AI-д нэр хадгалагдахгүй", "Profiles stay on your device; the AI keeps no names")),
                 ("🧒", "", Loc.L("Хүүхдэд аюулгүй AI: хувийн мэдээлэл асуудаггүй", "Kid-safe AI: never asks for personal details")) });
             GUILayout.BeginVertical(g.sPanel);
-            GUILayout.Label("<b>" + Loc.L("Бүгд үнэгүй", "Free for everyone") + "</b>", g.sTitle);
-            Price(g, Loc.L("Үнэгүй", "Free"), "0₮" + Loc.L(" / үүрд", " / forever"), new[] { Loc.L("Нутаг, бүх хичээл", "Nutag and every lesson"), Loc.L("Басарын офлайн мэдлэг", "Basar’s offline knowledge"), Loc.L("Дурсамжийн ном", "Memory book") }, null);
+            GUILayout.Label("<b>" + Loc.L("Үнэ", "Prices") + "</b>", g.sTitle);
+            Price(g, Loc.L("Үнэгүй", "Free"), "0₮" + Loc.L(" / үүрд", " / forever"), new[] { Loc.L("Нутаг, бүх хичээл", "Nutag and every lesson"), Loc.L("Басарын офлайн мэдлэг", "Basar’s offline knowledge"), Loc.L("Дурсамжийн ном", "Memory book"), Loc.L("21 аймаг, Түүхийн аяллын 1-р бүлэг", "All 21 provinces, story chapter 1") }, null);
+            if (PassSoldHere) Price(g, Loc.L("Наадамын эрх", "Naadam pass"), PASS_PRICE + Loc.L(" / нэг удаа", " / once"), new[] { Loc.L("Түүхийн аяллын 2-р бүлгээс цааш", "Story chapters from the 2nd on") }, null);
             Price(g, Loc.L("Сургууль, сум", "Schools & soums"), "0₮" + Loc.L(" / үнэгүй", " / free"), new[] { Loc.L("Төрийн сургууль, цэцэрлэг", "Public schools & kindergartens"), Loc.L("Багшийн самбар", "Teacher dashboard"), Loc.L("Ангиараа Нутагт хамт тоглох", "Whole class plays together in Nutag") }, null);
             GUILayout.EndVertical();
             GUILayout.BeginVertical(g.sPanel);

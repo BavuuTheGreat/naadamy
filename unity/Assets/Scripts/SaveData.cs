@@ -87,6 +87,7 @@ public sealed class SaveData
     public List<KV> story = new List<KV>();           // story mode: chapter id → the part reached; "<id>:done" once finished
     public string ticket = "";                      // multiplayer identity ticket (64 hex)
     public string fam = "";                         // the family code this child was added to (Family.cs)
+    public bool pass;                               // Наадамын эрх paid (Pass.cs; the server keeps the real record)
     public long charAt;                             // when the character (eth, aimag) was last chosen, for the cloud save
     // the server account this device last saw (Net.Sync): what the device has on top of it is progress still to upload
     public bool hasSrv;

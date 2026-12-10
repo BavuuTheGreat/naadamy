@@ -47,6 +47,8 @@ public sealed partial class Game
     int StoryPart(string ch) => (int)SaveData.Get(V.story, ch);
     sealed class StoryMenu : Modal
     {
+        bool asked;
+        public override void Tick(Game g, float dt) { if (!asked && CHAPTERS.Count > 1 && !g.HasPass) { asked = true; g.StartCoroutine(g.RefreshPass()); } } // a pass bought on another device
         public override void Draw(Game g)
         {
             GUILayout.BeginHorizontal(); g.IconAt(StoryFace("chinggis", "smile", 0), 56); GUILayout.BeginVertical();
@@ -54,8 +56,15 @@ public sealed partial class Game
             GUILayout.EndVertical(); GUILayout.EndHorizontal();
             g.Text(Loc.L("Тэмүжин хэрхэн Чингис хаан болсныг “Монголын нууц товчоо”-нд бичсэнээр нь амьдарч үзээрэй. Тулалдаанд ор, түүний хүүхэд насыг туулж, түүхийн жинхэнэ баримтуудыг сур.",
                 "Live how Temüjin became Chinggis Khaan, as the Secret History of the Mongols tells it. Ride into battle, live through his childhood and learn the real history."));
-            foreach (var ch in CHAPTERS)
+            foreach (var (ch, i) in CHAPTERS.Select((c, i) => (c, i)))
             {
+                if (i > 0 && !g.HasPass) // from the 2nd chapter on: the Naadam pass (Pass.cs)
+                {
+                    g.Row(StoryFace("temujin", "stern", 0), ch.name.ToString(), ch.years.ToString(), true); g.EndRow();
+                    g.Small(ch.blurb.ToString());
+                    if (g.Btn(PassSoldHere ? Loc.L($"Наадамын эрхээр нээх · {PASS_PRICE}", $"Open with the Naadam pass · {PASS_PRICE}") : Loc.L("Наадамын эрхээр нээгдэнэ", "Opens with the Naadam pass"), false, 44)) g.Later(g.OpenPass);
+                    continue;
+                }
                 int part = g.StoryPart(ch.id); bool done = SaveData.Get(g.V.story, ch.id + ":done") > 0;
                 g.Row(StoryFace("temujin", "stern", 0), ch.name.ToString(), ch.years + (done ? " · " + Loc.L("Дууссан", "Finished") + " √" : part > 0 ? " · " + Loc.L($"{part}/{ch.parts.Length}-р хэсэг", $"part {part}/{ch.parts.Length}") : ""));
                 g.EndRow();
