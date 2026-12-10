@@ -57,11 +57,13 @@ public static class Aimags
 
 public sealed partial class Game
 {
-    // ================================================================ the passport: stamps in route order, every province free
+    // ================================================================ the passport: stamps in route order; after Khentii the Naadam pass (Pass.cs)
     public int StampCount() => V.stamps.Count;
     public bool Stamped(string id) => V.stamps.Exists(s => s.k == id);
     public string NextAimag() => Aimags.ORDER.FirstOrDefault(id => !Stamped(id));
     bool AimagUnlocked(string id) => Stamped(id) || id == NextAimag();
+    /** Ulaanbaatar, Töv and Khentii are free; every province after them needs the Naadam pass, stamped or not. */
+    public static bool NeedsPass(string id) => Aimags.ORDER.IndexOf(id) > Aimags.ORDER.IndexOf("khentii");
     /** Give the province's stamp (from the travel map's guide). */
     public void Stamp(string id)
     {
@@ -117,6 +119,8 @@ public sealed partial class Game
     {
         readonly string id; readonly Live land = new Live(160, 80);
         public AimagPage(string id) { this.id = id; }
+        bool asked;
+        public override void Tick(Game g, float dt) { if (!asked && NeedsPass(id) && !g.HasPass) { asked = true; g.StartCoroutine(g.RefreshPass()); } } // a pass bought on another device
         protected override string Title => $"{Aimags.ORDER.IndexOf(id) + 1} / {Aimags.ORDER.Count}";
         protected override void Body(Game g)
         {
@@ -130,8 +134,13 @@ public sealed partial class Game
             GUILayout.EndVertical();
             GUILayout.BeginVertical(g.sPanel);
             if (got) g.Text("<b>" + Loc.L("Тамга авсан!", "Stamped!") + "</b> " + DateTimeOffset.FromUnixTimeMilliseconds(g.V.stamps.Find(s => s.k == id).v).LocalDateTime.ToString("yyyy.MM.dd"));
-            if (g.Btn(got ? Loc.L("Дахин аялах", "Travel there again") : Loc.L($"{a.name.mn} руу аялах", $"Travel to {a.name.en}"), true, 50)) g.Later(() => g.OpenTrip(id, "2d"));
-            if (g.Btn(Loc.L("Өөрийн нүдээр аялах (3D)", "Travel in first person (3D)"), false, 40)) g.Later(() => g.OpenTrip(id, "fp"));
+            if (NeedsPass(id) && !g.HasPass)
+            {
+                g.Text(Loc.L("Хэнтийгээс цааших аймгууд Наадамын эрхээр нээгдэнэ.", "Provinces after Khentii open with the Naadam pass."));
+                if (g.Btn(PassSoldHere ? Loc.L($"Наадамын эрхээр нээх · {PASS_PRICE}", $"Open with the Naadam pass · {PASS_PRICE}") : Loc.L("Наадамын эрхээр нээгдэнэ", "Opens with the Naadam pass"), true, 50)) g.Later(g.OpenPass);
+            }
+            else if (g.Btn(got ? Loc.L("Дахин аялах", "Travel there again") : Loc.L($"{a.name.mn} руу аялах", $"Travel to {a.name.en}"), true, 50)) g.Later(() => g.OpenTrip(id, "2d"));
+            if ((!NeedsPass(id) || g.HasPass) && g.Btn(Loc.L("Өөрийн нүдээр аялах (3D)", "Travel in first person (3D)"), false, 40)) g.Later(() => g.OpenTrip(id, "fp"));
             g.Small(got ? Loc.L($"{seen}/3 газраар аялсан.", $"Visited {seen}/3 places.") : Loc.L("Тэнд очиж 3 алдартай газраар аялаад, нутгийн хөтчөөс тамгаа аваарай.", "Go there, visit the 3 famous places and get your stamp from the local guide."));
             GUILayout.EndVertical();
             GUILayout.BeginVertical(g.sPanel);

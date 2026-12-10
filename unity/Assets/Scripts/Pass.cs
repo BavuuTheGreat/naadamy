@@ -1,4 +1,6 @@
-// Наадамын эрх (the Naadam pass): 14 900 ₮ once, for this player. It opens story chapters from the 2nd on.
+// Наадамын эрх (the Naadam pass): 14 900 ₮ once, for this player. It opens the provinces after Khentii (NeedsPass), story
+// chapters from the 2nd on, the Mongol script after the vowels (Bichig.cs), unlimited plays of the three Naadam games
+// (3 a day each without it) and playing with friends: joining a room by code, live bouts, the online arena.
 // Bought with Wire on the server (server/wire-pay.js): POST /api/pay/wire/start gives Wire's payment page, which opens in
 // the browser; GET /api/pay/status says whether the pass is paid. The answer is kept in the save (V.pass) for offline play.
 // Only outside the App Store and Google Play: their rules want their own in-app purchase there (not built yet).
@@ -13,6 +15,24 @@ public sealed partial class Game
     public const string PASS_PRICE = "14 900₮";
     public bool HasPass => V != null && V.pass;
     static bool PassSoldHere => Application.platform != RuntimePlatform.IPhonePlayer && Application.platform != RuntimePlatform.Android;
+
+    const int FREE_PLAYS = 3;
+    /** One play of a Naadam game ("wrestle", "horse", "archery"): 3 a day each without the pass. False, with the pass
+     *  window, once today's are used. */
+    public bool NaadamPlay(string game)
+    {
+        if (HasPass) return true;
+        string today = SaveData.DayKey(), k = game + ":" + today;
+        V.plays.RemoveAll(p => !p.k.EndsWith(":" + today)); // only today's count
+        if (SaveData.Get(V.plays, k) >= FREE_PLAYS) { Toast(Loc.L($"Өнөөдрийн {FREE_PLAYS} тоглолт дууслаа. Маргааш дахин, эсвэл Наадамын эрхээр хязгааргүй.", $"Today's {FREE_PLAYS} plays are used. Come back tomorrow, or play without limits with the Naadam pass.")); OpenPass(); return false; }
+        SaveData.Add(V.plays, k, 1); V.Save(); return true;
+    }
+    /** Playing with friends (a room by code, a live bout, the online arena) needs the pass; false opens its window. */
+    public bool WithFriends()
+    {
+        if (HasPass) return true;
+        Toast(Loc.L("Найзуудтайгаа тоглох нь Наадамын эрхээр нээгдэнэ.", "Playing with friends opens with the Naadam pass.")); OpenPass(); return false;
+    }
 
     /** The pass screen, behind the grown-ups' PIN. */
     public void OpenPass() => Open(new ParentGate(() => Open(new PassModal())));
@@ -62,12 +82,12 @@ public sealed partial class Game
             if (g.HasPass)
             {
                 g.Text("<b>" + Loc.L("Танд Наадамын эрх байна. Баярлалаа!", "You have the Naadam pass. Thank you!") + "</b>");
-                g.Small(Loc.L("Түүхийн аяллын 2-р бүлгээс цааш бүх бүлэг нээлттэй.", "Every story chapter from the 2nd on is open."));
+                g.Small(Loc.L("Хэнтийгээс цааших бүх аймаг, Түүхийн аяллын 2-р бүлгээс цааш бүх бүлэг, Монгол бичгийн үе ба үгс, Эрийн гурван наадам хязгааргүй, найзуудтайгаа тоглох нээлттэй.", "Every province after Khentii, every story chapter from the 2nd on, Mongol script syllables and words, unlimited Naadam games and playing with friends are open."));
                 if (g.Btn(Loc.L("Хаах", "Close"), true, 44)) g.Later(g.Close);
                 return;
             }
-            g.Text(Loc.L($"Нэг удаа {PASS_PRICE}. Түүхийн аяллын 2-р бүлгээс цаашхи бүх бүлгийг нээнэ.", $"{PASS_PRICE}, once. Opens every story chapter from the 2nd on."));
-            g.Small(Loc.L("Нутаг, бүх хичээл, Басар, Дурсамжийн ном, 21 аймаг, 1-р бүлэг үнэгүй хэвээр.", "Nutag, every lesson, Basar, the memory book, all 21 provinces and chapter 1 stay free."));
+            g.Text(Loc.L($"Нэг удаа {PASS_PRICE}. Хэнтийгээс цааших 19 аймаг, Түүхийн аяллын 2-р бүлгээс цаашхи бүх бүлэг, Монгол бичгийн үе ба үгсийг нээнэ. Эрийн гурван наадмыг хязгааргүй (эрхгүй бол өдөрт 3 удаа), найзуудтайгаа тоглоно.", $"{PASS_PRICE}, once. Opens the 19 provinces after Khentii, every story chapter from the 2nd on, and Mongol script syllables and words. The three Naadam games without limits (3 plays a day each without it) and playing with friends."));
+            g.Small(Loc.L("Нутаг, бүх хичээл, Басар, Дурсамжийн ном, Улаанбаатар, Төв, Хэнтий, 1-р бүлэг, Монгол бичгийн эгшиг үсэг үнэгүй хэвээр.", "Nutag, every lesson, Basar, the memory book, Ulaanbaatar, Töv, Khentii, chapter 1 and the Mongol script vowels stay free."));
             if (!PassSoldHere)
             {
                 g.Small(Loc.L("Энэ төхөөрөмж дээр одоогоор худалдаалагдахгүй.", "Not sold on this device yet."));

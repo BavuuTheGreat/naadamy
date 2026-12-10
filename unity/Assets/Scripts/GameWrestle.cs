@@ -26,9 +26,9 @@ public sealed partial class Game
                 : next.id == "avarga" ? Loc.L("Наадамд дахин түрүүлбэл Аварга цол хүртэнэ!", "Win the Naadam once more to become an Avarga!")
                 : Loc.L($"Наадамд {next.need} давбал «{next.name}» цол хүртэнэ.", $"Win {next.need} rounds at the Naadam to earn the \"{next.name}\" title."));
             Tiles(g,
-                (Loc.L("Чөлөөтэй барилдах", "Wrestle freely"), Loc.L("Наадамд 9 даваа, цол ав", "9 Naadam rounds, earn titles"), true, () => g.Swap(WrestleModal.Tournament(g, 1))),
+                (Loc.L("Чөлөөтэй барилдах", "Wrestle freely"), Loc.L("Наадамд 9 даваа, цол ав", "9 Naadam rounds, earn titles"), true, () => { if (g.NaadamPlay("wrestle")) g.Swap(WrestleModal.Tournament(g, 1)); }),
                 (Loc.L("Барилдаж сурах", "Learn to wrestle"), wr.school > 0 ? Loc.L("Мэхүүдийг дахин үзэх", "Go over the moves again") : Loc.L("Мэх бүрийг энгийнээр", "Every move, made simple"), false, () => g.Swap(new SchoolModal())),
-                (Loc.L("Бөхийн өргөө · онлайн", "Wrestling Arena · online"), Loc.L("Найзтайгаа бодит цагт, чансаа", "Live bouts with friends, rankings"), true, () => g.Swap(new ArenaHubModal())),
+                (Loc.L("Бөхийн өргөө · онлайн", "Wrestling Arena · online"), Loc.L("Найзтайгаа бодит цагт, чансаа", "Live bouts with friends, rankings"), true, () => { if (g.WithFriends()) g.Swap(new ArenaHubModal()); }),
                 (Loc.L("Мэхний ном", "Technique book"), Loc.L($"{Rules.MOVES.Length} мэх, юу юуг давдаг", $"{Rules.MOVES.Length} moves, what beats what"), false, () => g.Open(new TechBookModal())));
             g.Fact(fact.ToString());
         }

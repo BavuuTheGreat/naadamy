@@ -43,6 +43,7 @@ public sealed partial class Game
     }
     public void OpenTrip(string id, string view)
     {
+        if (NeedsPass(id) && !HasPass) { Toast(Loc.L("Хэнтийгээс цааш Наадамын эрхээр аялна.", "After Khentii you travel with the Naadam pass.")); OpenPass(); return; }
         V.travelView = view; V.Save();
         if (view == "fp" && TryFirstPerson(id)) return;
         Open(new TripScene(this, id));

@@ -93,11 +93,16 @@ public sealed partial class Game
             var all = Bichig.ALL; idx = all.FindIndex(it => Unlocked(g, all.IndexOf(it)) && SaveData.Get(g.V.bichig, it.id) == 0); if (idx < 0) idx = 0;
             say = Tip(Item);
         }
-        static bool Unlocked(Game g, int i) => i == 0 || SaveData.Get(g.V.bichig, Bichig.ALL[i - 1].id) > 0;
+        static bool Unlocked(Game g, int i) => !NeedsPass(g, i) && (i == 0 || SaveData.Get(g.V.bichig, Bichig.ALL[i - 1].id) > 0);
+        /** The vowels are free; syllables and words need the Naadam pass (Pass.cs). */
+        static bool NeedsPass(Game g, int i) => Bichig.ALL[i].unit != "vowel" && !g.HasPass;
+        bool asked;
+        public override void Tick(Game g, float dt) { if (!asked && !g.HasPass) { asked = true; g.StartCoroutine(g.RefreshPass()); } } // a pass bought on another device
         Bichig.Item Item => Bichig.ALL[idx];
         protected override string Title => Loc.L("Монгол бичгийн академи", "Mongol Script Academy");
         void Select(Game g, int i)
         {
+            if (NeedsPass(g, i)) { say = Loc.L("Эгшиг үсгээс цааш Наадамын эрхээр нээгдэнэ.", "After the vowels, the script opens with the Naadam pass."); g.Later(g.OpenPass); return; }
             if (!Unlocked(g, i)) { Sfx.Bad(); say = Loc.L("Эхлээд өмнөх үсгээ бичээрэй.", "Write the one before first."); return; }
             idx = i; strokes.Clear(); mode = "trace"; result = null; demoT = -1;
             say = Tip(Item);
