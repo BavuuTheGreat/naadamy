@@ -76,7 +76,9 @@ const accounts = require('./accounts.js')(roomStore, arenaStore, { cloudOf: (id)
 const googleAuth = require('./google-auth.js')(roomStore, arenaStore, { dataDir: DATA_DIR, cloudOf: (id) => getCloudSave(id) });
 // sign up and log in with an email and a password (email-auth.js)
 const emailAuth = require('./email-auth.js')(roomStore, { dataDir: DATA_DIR, cloudOf: (id) => getCloudSave(id) });
-const wirePay = require('./wire-pay.js');
+// Наадамын эрх, paid with Wire (wire-pay.js)
+const { createWirePay, createPayStore } = require('./wire-pay.js');
+const wirePay = createWirePay({ store: createPayStore({ dataDir: DATA_DIR, pool: roomStore.pool || null }), authenticate: (id, ticket) => roomStore.authenticatePlayer(id, ticket) });
 const roomCodes = require('./room-codes.js')(roomStore, { known: (code) => rooms.has(code) || Object.hasOwn(saved, code), opened: (code) => { room(code); markDirty(); } });
 const adminStats = require('./admin-stats.js')({ roomStore, dataDir: DATA_DIR, live: () => ({ ...counts(), rooms: rooms.size }) });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -103,7 +105,7 @@ function serveStatic(req, res) {
     if (!PRODUCTION) info.urls = lanIPs().map((ip) => `http://${ip}:${actualPort}/`); // the LAN addresses are for a home network only, never published
     return res.end(JSON.stringify(info));
   }
-  if (url.pathname === '/api/pay/wire/webhook') return wirePay.handle(req, res);
+  if (wirePay.handle(req, res, url)) return;
   if (url.pathname === '/api/basar') {
     if (req.method === 'POST' && !aiAllowed(clientIp(req))) { res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '900' }); return res.end('{"ok":false,"reason":"busy"}'); }
     return basar.handle(req, res);
