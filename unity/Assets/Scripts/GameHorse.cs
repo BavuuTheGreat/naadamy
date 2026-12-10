@@ -87,7 +87,7 @@ public sealed partial class Game
     /** A race: the scene switches to the open steppe (NaadamRace). */
     void RaceStart(int clsIdx)
     {
-        if (race != null) return;
+        if (race != null || !NaadamPlay("horse")) return;
         CloseAll(); Open(new NaadamRace(this, clsIdx));
     }
     void RaceTick(float dt)

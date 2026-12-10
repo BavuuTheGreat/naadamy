@@ -527,6 +527,7 @@ public sealed partial class Game
                 if (GUILayout.Button(Loc.L("Нэгдэх", "Join"), g.Fit(g.sPrimary, Loc.L("Нэгдэх", "Join"), g.U(100)), GUILayout.Width(g.U(100)), GUILayout.MinHeight(g.U(40)))) g.Later(() =>
                 {
                     string c = (code ?? "").Trim().ToUpperInvariant(); if (c.Length != 6 || !c.All(ch => ch >= 'A' && ch <= 'Z')) { g.Toast(Loc.L("Код 6 латин үсэгтэй байна.", "The code has 6 letters.")); return; }
+                    if (!g.WithFriends()) return;
                     code = ""; n.JoinRoom(g, c);
                 });
                 GUILayout.EndHorizontal();
@@ -564,7 +565,7 @@ public sealed partial class Game
             foreach (var o in n.others.Values.ToList())
             {
                 g.Row(Px.Char(o.look ?? new Look(), 0, 0), o.name, Loc.L("Түвшин ", "Level ") + o.lvl);
-                if (g.SmallBtn(Loc.L("Барилдах", "Wrestle"), false, 100)) { var id = o.id; g.Later(() => { n.Wr("wr-invite", "to", id); g.Toast(Loc.L("Урилга илгээлээ!", "Challenge sent!")); }); }
+                if (g.SmallBtn(Loc.L("Барилдах", "Wrestle"), false, 100)) { var id = o.id; g.Later(() => { if (!g.WithFriends()) return; n.Wr("wr-invite", "to", id); g.Toast(Loc.L("Урилга илгээлээ!", "Challenge sent!")); }); }
                 g.EndRow();
             }
         }
@@ -632,7 +633,7 @@ public sealed partial class Game
     public void OnWrestleMsg(J m)
     {
         string t = m["t"].S;
-        if (t == "wr-invite") { string from = m["from"].S, name = m["name"].S; Open(new ConfirmModal(Loc.L("Барилдах урилга!", "Wrestling challenge!"), name + Loc.L(" тантай барилдахыг хүсэж байна.", " wants to wrestle you."), () => net.Wr("wr-accept", "from", from)) { onNo = () => net.Wr("wr-decline", "from", from) }); Sfx.Chime(); }
+        if (t == "wr-invite") { string from = m["from"].S, name = m["name"].S; Open(new ConfirmModal(Loc.L("Барилдах урилга!", "Wrestling challenge!"), name + Loc.L(" тантай барилдахыг хүсэж байна.", " wants to wrestle you."), () => { if (WithFriends()) net.Wr("wr-accept", "from", from); else net.Wr("wr-decline", "from", from); }) { onNo = () => net.Wr("wr-decline", "from", from) }); Sfx.Chime(); }
         else if (t == "wr-declined") Toast(m["name"].S + Loc.L(" одоохондоо барилдахгүй гэлээ.", " declined for now."));
         else if (t == "wr-start")
         {
