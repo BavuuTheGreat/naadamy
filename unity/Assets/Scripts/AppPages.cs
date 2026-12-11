@@ -167,8 +167,8 @@ public sealed partial class Game
             g.Gap(12); EmailCard(g);
             g.Gap(12); PinCard(g);
             g.Gap(12);
-            // the parent PIN is already behind us here, so the pass window opens straight away
-            if (PassSoldHere && g.Btn(g.HasPass ? "√ " + Loc.L("Наадамын эрх нээлттэй", "Naadam pass is open") : Loc.L("Наадамын эрх авах · ", "Get the Naadam pass · ") + PASS_PRICE)) g.Later(() => { if (!g.HasPass) g.Open(new PassModal()); });
+            // the parent PIN is already behind us here, so the pass window opens straight away, until its 10 minutes are over
+            if (PassSoldHere) { if (g.HasPass) g.Small("√ " + Loc.L("Наадамын эрх нээлттэй", "Naadam pass is open")); else if (g.Btn(Loc.L("Наадамын эрх авах · ", "Get the Naadam pass · ") + PASS_PRICE)) g.Later(() => { if (Time.realtimeSinceStartup < g.parentUntil) g.Open(new PassModal()); else g.OpenPass(); }); }
             g.Gap(12);
             GUILayout.BeginVertical(g.sPanel);
             GUILayout.Label("<b>" + Loc.L("Тохиргоо, хүртээмж", "Settings & accessibility") + "</b>", g.sTitle);
