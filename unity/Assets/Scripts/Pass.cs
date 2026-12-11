@@ -37,10 +37,14 @@ public sealed partial class Game
     /** The pass screen, behind the grown-ups' PIN. */
     public void OpenPass() => Open(new ParentGate(() => Open(new PassModal())));
 
+    /** The pay routes run on the website (server/vercel/pay.js): a browser build asks the site it was loaded from
+     *  (www.naadamy.com, naadamy-unity.vercel.app, or a home server that has them too), any other build www.naadamy.com. */
     string PayUrl(string path)
     {
-        string s = (Family.ServerOf(this, V) ?? "").Trim().TrimEnd('/'); if (s == "") return null;
-        if (!s.StartsWith("http")) s = Family.Scheme(s) + s; return s + path;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (System.Uri.TryCreate(Application.absoluteURL, System.UriKind.Absolute, out var u)) return u.GetLeftPart(System.UriPartial.Authority) + path;
+#endif
+        return "https://www.naadamy.com" + path;
     }
     /** Asks the server about the pass; done gets the server's answer, or { ok: false, reason: "offline" }. */
     IEnumerator PayCall(string path, string method, Action<J> done)
