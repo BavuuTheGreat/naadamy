@@ -4,6 +4,12 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": ".",
+  "rewrites": [
+    {
+      "source": "/api/pay/wire/webhook",
+      "destination": "https://naadamy-server.onrender.com/api/pay/wire/webhook"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
