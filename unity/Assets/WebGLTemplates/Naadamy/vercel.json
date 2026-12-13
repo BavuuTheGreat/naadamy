@@ -2,12 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "",
-  "installCommand": "",
+  "installCommand": "npm ci",
   "outputDirectory": ".",
   "rewrites": [
     {
-      "source": "/api/pay/wire/webhook",
-      "destination": "https://naadamy-server.onrender.com/api/pay/wire/webhook"
+      "source": "/api/pay/(.*)",
+      "destination": "/api/pay?route=$1"
     }
   ],
   "headers": [

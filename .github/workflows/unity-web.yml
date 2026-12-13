@@ -8,7 +8,7 @@ name: Unity web
 on:
   push:
     branches: [main]
-    paths: ['unity/**', '.github/workflows/unity-web.yml']
+    paths: ['unity/**', 'server/vercel/**', 'server/wire-pay.js', 'package.json', 'package-lock.json', '.github/workflows/unity-web.yml']
   workflow_dispatch:
 
 permissions:
@@ -64,6 +64,13 @@ jobs:
           rm -rf unity/Builds/WebGL
           mv "$out" unity/Builds/WebGL
           ls -la unity/Builds/WebGL
+      # the pay routes as a Vercel function (server/vercel/pay.js), with the same wire-pay.js as Render and its pg dependency
+      - name: Add the pay function
+        run: |
+          mkdir -p unity/Builds/WebGL/api
+          cp server/vercel/pay.js unity/Builds/WebGL/api/pay.js
+          cp server/wire-pay.js unity/Builds/WebGL/api/_wire-pay.js
+          cp package.json package-lock.json unity/Builds/WebGL/
       - uses: actions/setup-node@v4
         with:
           node-version: 20
