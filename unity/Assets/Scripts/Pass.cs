@@ -106,19 +106,21 @@ public sealed partial class Game
             }
             else
             {
-                // a browser opens a tab only inside a click: on WebGL the tab opens on this press's release (NaadamyPointer.jslib)
-                var e = Event.current; bool down = e.type == EventType.MouseDown; var at = e.mousePosition;
+                // a browser opens a tab only inside a click: on WebGL the button is armed while drawn, and the browser opens the
+                // tab itself when a press ends on it (NaadamyPointer.jslib)
                 bool hit = g.Btn(Loc.L("Төлбөрийн хуудсыг нээх", "Open the payment page"), true, 48);
-                if (down && GUILayoutUtility.GetLastRect().Contains(at)) Open(url);
-                if (hit) { state = "waiting"; nextCheck = Time.realtimeSinceStartup + 5; }
+                if (Event.current.type == EventType.Repaint) Arm(url, GUIUtility.GUIToScreenRect(GUILayoutUtility.GetLastRect()));
+                if (hit) { Open(url); state = "waiting"; nextCheck = Time.realtimeSinceStartup + 5; }
             }
             if (state == "waiting" && g.Btn(Loc.L("Төлсөн, шалгах", "I paid, check"), false, 40)) g.StartCoroutine(g.RefreshPass());
             g.Small(Loc.L("Төлбөрийг Wire (wire.mn) хүлээн авна. Карт, банкны мэдээлэл Naadamy-д хадгалагдахгүй.", "Payment is taken by Wire (wire.mn). No card or bank details are kept by Naadamy."));
         }
 #if UNITY_WEBGL && !UNITY_EDITOR
-        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void NaadamyOpenOnRelease(string url); // Plugins/WebGL/NaadamyPointer.jslib
-        static void Open(string url) => NaadamyOpenOnRelease(url);
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void NaadamyArmOpen(string url, float x, float y, float w, float h); // Plugins/WebGL/NaadamyPointer.jslib
+        static void Arm(string url, Rect r) => NaadamyArmOpen(url, r.x, r.y, r.width, r.height);
+        static void Open(string url) { } // the browser already opened it on the release (Arm)
 #else
+        static void Arm(string url, Rect r) { }
         static void Open(string url) => Application.OpenURL(url);
 #endif
         /** Gets Wire's payment page from the server (a new payment each time). */
@@ -129,7 +131,8 @@ public sealed partial class Game
             if (closed) yield break;
             if (a["paid"].B) { yield return g.RefreshPass(); state = ""; yield break; }
             string u = a["url"].S;
-            if (!a["ok"].B || string.IsNullOrEmpty(u) || !u.StartsWith("https://pay.wire.mn/")) { state = "error"; yield break; }
+            // any Wire page (its checkout host is Wire's to choose, not only pay.wire.mn), never another site
+            if (!a["ok"].B || !System.Uri.TryCreate(u, System.UriKind.Absolute, out var wu) || wu.Scheme != "https" || !(wu.Host == "wire.mn" || wu.Host.EndsWith(".wire.mn"))) { state = "error"; yield break; }
             url = u; state = "";
         }
         public override void Press(Game g) => g.Close();
