@@ -2,8 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "",
-  "installCommand": "",
+  "installCommand": "npm ci",
   "outputDirectory": ".",
+  "rewrites": [
+    {
+      "source": "/api/pay/(.*)",
+      "destination": "/api/pay?route=$1"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

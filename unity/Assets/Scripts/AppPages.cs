@@ -167,6 +167,9 @@ public sealed partial class Game
             g.Gap(12); EmailCard(g);
             g.Gap(12); PinCard(g);
             g.Gap(12);
+            // the parent PIN is already behind us here, so the pass window opens straight away
+            if (PassSoldHere && g.Btn(g.HasPass ? "√ " + Loc.L("Наадамын эрх нээлттэй", "Naadam pass is open") : Loc.L("Наадамын эрх авах · ", "Get the Naadam pass · ") + PASS_PRICE)) g.Later(() => { if (!g.HasPass) g.Open(new PassModal()); });
+            g.Gap(12);
             GUILayout.BeginVertical(g.sPanel);
             GUILayout.Label("<b>" + Loc.L("Тохиргоо, хүртээмж", "Settings & accessibility") + "</b>", g.sTitle);
             if (g.Btn(Loc.L("Тохиргоо нээх", "Open settings"))) g.Later(() => g.Open(new SettingsModal()));
@@ -465,7 +468,6 @@ public sealed partial class Game
                 case "hand": { var a = GerRules.HANDS_ON.Find(q => q.id == x.id); return a != null ? a.name.ToString() : x.id; }
                 case "race": return Loc.L($"Морин уралдаанд {x.id}-р байр", $"Horse race: place {x.id}");
                 case "stamp": { var a = Aimags.ById(x.id); return Loc.L("Тамга: ", "Stamp: ") + (a != null ? a.name.ToString() : x.id); }
-                case "pass": return Loc.L("Аймгийн аяллын эрх авсан", "Got the Aimag Travel Pass");
                 case "together": { var p = x.id.Split('|'); var l = Lessons.ALL.FirstOrDefault(q => q["id"].S == p[0]); return (l != null ? l["title"].T.ToString() : Loc.L("Асуулт хариулт", "Quiz")) + (p.Length > 2 ? " · " + p[2] : ""); }
             }
             return x.k;
@@ -473,15 +475,19 @@ public sealed partial class Game
     }
     public sealed class ConfirmModal : Modal
     {
-        readonly string title, text; readonly Action yes; public Action onNo;
+        readonly string title, text; readonly Action yes; public Action onNo; bool answered;
         public ConfirmModal(string title, string text, Action yes) { this.title = title; this.text = text; this.yes = yes; }
         public override void Draw(Game g)
         {
             g.Title(title); g.Small(text);
             GUILayout.BeginHorizontal();
-            if (g.Btn(Loc.L("Болих", "Cancel"))) g.Later(() => { g.Close(); onNo?.Invoke(); });
-            if (g.Btn(Loc.L("Тийм", "Yes"), true)) g.Later(() => { g.Close(); yes(); });
+            if (g.Btn(Loc.L("Болих", "Cancel"))) g.Later(() => { answered = true; g.Close(); onNo?.Invoke(); });
+            if (g.Btn(Loc.L("Тийм", "Yes"), true)) g.Later(() => { answered = true; g.Close(); yes(); });
             GUILayout.EndHorizontal();
+        }
+        public override void Closed(Game g) // tapped outside: the inviter still hears "no"
+        {
+            if (!answered) onNo?.Invoke();
         }
     }
 
@@ -498,7 +504,7 @@ public sealed partial class Game
         static string Base(Game g, SaveData me)
         {
             string s = (Family.ServerOf(g, me) ?? "").Trim().TrimEnd('/'); if (s == "") return null;
-            if (!s.StartsWith("http")) s = Family.SCHEME + s; return s + "/api/voice";
+            if (!s.StartsWith("http")) s = Family.Scheme(s) + s; return s + "/api/voice";
         }
         static UnityWebRequest Req(Game g, SaveData me, string url, string method, string pin = null)
         {
@@ -706,6 +712,7 @@ public sealed partial class Game
 #else
             int pos = 0; recording = false;
 #endif
+            if (pos <= 0 && rec != null && Time.time - recStart > 299f) pos = rec.samples; // a take that hit the 300 s cap stopped itself: GetPosition reads 0, the clip is all there
             if (rec != null && pos > 0) { samples = new float[pos * rec.channels]; rec.GetData(samples, 0); status = "√"; }
         }
         void Save(Game g)
@@ -758,9 +765,10 @@ public sealed partial class Game
                 ("🔒", "", Loc.L("Профайл зөвхөн таны төхөөрөмж дээр, AI-д нэр хадгалагдахгүй", "Profiles stay on your device; the AI keeps no names")),
                 ("🧒", "", Loc.L("Хүүхдэд аюулгүй AI: хувийн мэдээлэл асуудаггүй", "Kid-safe AI: never asks for personal details")) });
             GUILayout.BeginVertical(g.sPanel);
-            GUILayout.Label("<b>" + Loc.L("Шударга үнэ", "Fair pricing") + "</b>", g.sTitle);
-            Price(g, Loc.L("Үнэгүй", "Free"), "0₮" + Loc.L(" / үүрд", " / forever"), new[] { Loc.L("Нутаг, бүх хичээл", "Nutag and every lesson"), Loc.L("Басарын офлайн мэдлэг", "Basar’s offline knowledge"), Loc.L("Дурсамжийн ном", "Memory book") }, null);
-            Price(g, Loc.L("Гэр бүл", "Family"), "3,900₮" + Loc.L(" / сар", " / month"), new[] { Loc.L("Басар AI ухаалаг горим", "Basar smart AI mode"), Loc.L("Сар бүр шинэ өв соёлын хичээл", "New heritage lessons every month"), Loc.L("Хэвлэх гэр бүлийн картууд", "Printable family activity cards") }, Loc.L("Нэг гэр бүлийн төлбөр = хөдөөгийн нэг хүүхдэд үнэгүй эрх", "One family plan = free access for one rural child"));
+            GUILayout.Label("<b>" + Loc.L("Үнэ", "Prices") + "</b>", g.sTitle);
+            Price(g, Loc.L("Үнэгүй", "Free"), "0₮" + Loc.L(" / үүрд", " / forever"), new[] { Loc.L("Нутаг, бүх хичээл", "Nutag and every lesson"), Loc.L("Басарын офлайн мэдлэг", "Basar’s offline knowledge"), Loc.L("Дурсамжийн ном", "Memory book"), Loc.L("Улаанбаатар, Төв, Хэнтий, Түүхийн аяллын 1-р бүлэг", "Ulaanbaatar, Töv, Khentii, story chapter 1"), Loc.L("Монгол бичгийн эгшиг үсэг", "Mongol script vowels") }, null);
+            if (PassSoldHere) Price(g, Loc.L("Наадамын эрх", "Naadam pass"), PASS_PRICE + Loc.L(" / нэг удаа", " / once"), new[] { Loc.L("Хэнтийгээс цааших 19 аймаг", "The 19 provinces after Khentii"), Loc.L("Түүхийн аяллын 2-р бүлгээс цааш", "Story chapters from the 2nd on"), Loc.L("Монгол бичиг: үе, анхны үгс", "Mongol script: syllables, first words"), Loc.L("Эрийн гурван наадам хязгааргүй (эрхгүй бол өдөрт 3)", "Naadam games without limits (3 a day without it)"), Loc.L("Найзуудтайгаа тоглох, онлайн арена", "Playing with friends, the online arena") }, null);
+            if (PassSoldHere && !g.HasPass && g.Btn(Loc.L("Наадамын эрх авах · ", "Get the Naadam pass · ") + PASS_PRICE)) g.Later(g.OpenPass);
             Price(g, Loc.L("Сургууль, сум", "Schools & soums"), "0₮" + Loc.L(" / үнэгүй", " / free"), new[] { Loc.L("Төрийн сургууль, цэцэрлэг", "Public schools & kindergartens"), Loc.L("Багшийн самбар", "Teacher dashboard"), Loc.L("Ангиараа Нутагт хамт тоглох", "Whole class plays together in Nutag") }, null);
             GUILayout.EndVertical();
             GUILayout.BeginVertical(g.sPanel);

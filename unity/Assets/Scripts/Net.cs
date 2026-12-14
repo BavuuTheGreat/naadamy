@@ -63,15 +63,11 @@ public sealed class Net
     bool Live => ws != null;
 #endif
 
-#if UNITY_WEBGL && !UNITY_EDITOR
-    const string WS_SCHEME = "wss://"; // a web page served over https may only open wss
-#else
-    const string WS_SCHEME = "ws://";
-#endif
     static string WsUrl(string server)
     {
         string s = (server ?? "").Trim().TrimEnd('/'); if (s == "") return null;
-        if (s.StartsWith("https://")) s = "wss://" + s.Substring(8); else if (s.StartsWith("http://")) s = "ws://" + s.Substring(7); else if (!s.StartsWith("ws")) s = WS_SCHEME + s;
+        if (s.StartsWith("https://")) s = "wss://" + s.Substring(8); else if (s.StartsWith("http://")) s = "ws://" + s.Substring(7);
+        else if (!s.StartsWith("ws")) s = (Family.Scheme(s) == "https://" ? "wss://" : "ws://") + s; // wss, except a server on the home Wi-Fi (Family.Scheme)
         return s + "/ws";
     }
     /** Connect (again) with the current server address and room. No address: play alone. */
@@ -287,7 +283,8 @@ public sealed class Net
                 }
                 if (m["position"] != null && !m["position"].IsNull && g.V != null)
                 {
-                    try { float pxv = m["position"]["x"].F; float pyv = m["position"]["y"].F; if (pxv >= 0.5f && pxv <= Rules.W - 2 && pyv >= 0.5f && pyv <= Rules.H - 2) { g.V.posX = pxv; g.V.posY = pyv; g.V.hasPos = true; } } catch (Exception) { }
+                    // the live player moves there too (CorrectMove also saves it); writing only V was overwritten by the next SavePos
+                    try { float pxv = m["position"]["x"].F; float pyv = m["position"]["y"].F; int pdir = m["position"]["dir"].I; if (pxv >= 0.5f && pxv <= Rules.W - 2 && pyv >= 0.5f && pyv <= Rules.H - 2) g.CorrectMove(pxv, pyv, pdir); } catch (Exception) { }
                 }
                 g.GerSync(); // my ger, started while playing alone, comes along to a free plot
                 Sync(g);
@@ -431,9 +428,11 @@ public sealed class Net
         string fields = SyncFields(V), cloud = Cloud.Of(V); bool cloudNew = cloud != cloudSent;
         if (fields == null && !cloudNew) return;
         string body = "{" + Obj("id", V.id, "ticket", V.ticket) + (fields != null ? "," + fields : "") + (cloudNew ? "," + Raw("cloud", cloud) : "") + "}";
+        string pid = V.id; // the answer is for this profile: if another one is on by then, it is dropped
         saving = true; if (fields != null) { syncing = true; syncSentAt = Time.realtimeSinceStartup; }
         g.StartCoroutine(ArenaApi.Post(server, body, r =>
         {
+            if (g.V == null || g.V.id != pid) { saving = syncing = false; return; }
             saving = false; syncing = false;
             if (!r["ok"].B) return;
             if (cloudNew) cloudSent = cloud;
@@ -441,6 +440,8 @@ public sealed class Net
             foreach (var m in r["out"]) Handle(g, m);
         }, "/api/save"));
     }
+    /** A profile is switched to (or logged out of): the last one's wallet revision, day and cloud copy mean nothing for the next. */
+    public void ResetAccount() { walletRev = -1; capDay = ""; serverDay = ""; cloudSent = ""; syncing = saving = false; }
     /** Take a server wallet while keeping what this device has not uploaded yet. `ac`/`ax`: what an upload just added. An older wallet than one
      *  already seen only takes that off. */
     void ApplyWallet(Game g, J w, int ac = 0, int ax = 0)
@@ -469,7 +470,7 @@ public sealed partial class Game
 {
     public readonly Net net = new Net();
     public float MyX => px; public float MyY => py; public int MyDir => dir; public bool MyRiding => riding;
-    public void CorrectMove(float x, float y, int d) { px = x; py = y; dir = d; vx = vy = 0; SavePos(); } // the server put me back where it says I am
+    public void CorrectMove(float x, float y, int d) { px = x; py = y; dir = d; vx = vy = 0; path.Clear(); pending = null; SavePos(); } // the server put me back where it says I am (an old walk to a tap is dropped)
     (string text, PxCanvas icon, float t) myBubble = (null, null, -99);
     public void MyBubble(string text, PxCanvas icon) => myBubble = (text, icon, Time.time);
     /** A lot someone else owns on the server (their ger stands there). */
@@ -526,6 +527,7 @@ public sealed partial class Game
                 if (GUILayout.Button(Loc.L("Нэгдэх", "Join"), g.Fit(g.sPrimary, Loc.L("Нэгдэх", "Join"), g.U(100)), GUILayout.Width(g.U(100)), GUILayout.MinHeight(g.U(40)))) g.Later(() =>
                 {
                     string c = (code ?? "").Trim().ToUpperInvariant(); if (c.Length != 6 || !c.All(ch => ch >= 'A' && ch <= 'Z')) { g.Toast(Loc.L("Код 6 латин үсэгтэй байна.", "The code has 6 letters.")); return; }
+                    if (!g.WithFriends()) return;
                     code = ""; n.JoinRoom(g, c);
                 });
                 GUILayout.EndHorizontal();
@@ -563,7 +565,7 @@ public sealed partial class Game
             foreach (var o in n.others.Values.ToList())
             {
                 g.Row(Px.Char(o.look ?? new Look(), 0, 0), o.name, Loc.L("Түвшин ", "Level ") + o.lvl);
-                if (g.SmallBtn(Loc.L("Барилдах", "Wrestle"), false, 100)) { var id = o.id; g.Later(() => { n.Wr("wr-invite", "to", id); g.Toast(Loc.L("Урилга илгээлээ!", "Challenge sent!")); }); }
+                if (g.SmallBtn(Loc.L("Барилдах", "Wrestle"), false, 100)) { var id = o.id; g.Later(() => { if (!g.WithFriends()) return; n.Wr("wr-invite", "to", id); g.Toast(Loc.L("Урилга илгээлээ!", "Challenge sent!")); }); }
                 g.EndRow();
             }
         }
@@ -631,7 +633,7 @@ public sealed partial class Game
     public void OnWrestleMsg(J m)
     {
         string t = m["t"].S;
-        if (t == "wr-invite") { string from = m["from"].S, name = m["name"].S; Open(new ConfirmModal(Loc.L("Барилдах урилга!", "Wrestling challenge!"), name + Loc.L(" тантай барилдахыг хүсэж байна.", " wants to wrestle you."), () => net.Wr("wr-accept", "from", from)) { onNo = () => net.Wr("wr-decline", "from", from) }); Sfx.Chime(); }
+        if (t == "wr-invite") { string from = m["from"].S, name = m["name"].S; Open(new ConfirmModal(Loc.L("Барилдах урилга!", "Wrestling challenge!"), name + Loc.L(" тантай барилдахыг хүсэж байна.", " wants to wrestle you."), () => { if (WithFriends()) net.Wr("wr-accept", "from", from); else net.Wr("wr-decline", "from", from); }) { onNo = () => net.Wr("wr-decline", "from", from) }); Sfx.Chime(); }
         else if (t == "wr-declined") Toast(m["name"].S + Loc.L(" одоохондоо барилдахгүй гэлээ.", " declined for now."));
         else if (t == "wr-start")
         {

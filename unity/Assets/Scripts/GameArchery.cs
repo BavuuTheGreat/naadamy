@@ -14,10 +14,10 @@ public sealed partial class Game
             GUILayout.BeginVertical(); g.Title(Loc.L("Сур харваа", "Mongolian archery")); g.Small(title != null ? "♦ " + title : Loc.L("Цолгүй харваач", "No title yet")); GUILayout.EndVertical(); GUILayout.EndHorizontal();
             g.Stats((Loc.L("Шилдэг оноо", "Best score"), $"{a.best}/12"), (Loc.L("Нийт оносон", "Total hits"), a.hits.ToString()), (Loc.L("Тоглолт", "Games"), a.games.ToString()));
             g.Small(Loc.L("3 үе, үе бүрт 4 сум. Эхлээд өнцгөө, дараа нь хүчээ сонгоно. Салхийг анхаараарай! 6 онвол “Мэргэн”, 9 бол “Гарамгай мэргэн”, 12 бүгдийг онвол “Улсын мэргэн” цол.", "3 rounds of 4 arrows. Set the angle, then the power, and watch the wind! Hit 6 for “Mergen”, 9 for “Garamgai mergen”, all 12 for “Ulsyn mergen”."));
-            if (g.Btn(Loc.L("Харваж эхлэх", "Start shooting"), true, 52)) g.Later(() => g.Swap(new ArcheryModal(g)));
+            if (g.Btn(Loc.L("Харваж эхлэх", "Start shooting"), true, 52)) g.Later(() => { if (g.NaadamPlay("archery")) g.Swap(new ArcheryModal(g)); });
             g.Fact(fact.ToString());
         }
-        public override void Press(Game g) => g.Swap(new ArcheryModal(g));
+        public override void Press(Game g) { if (g.NaadamPlay("archery")) g.Swap(new ArcheryModal(g)); }
     }
 
     sealed class ArcheryModal : Modal
@@ -136,7 +136,7 @@ public sealed partial class Game
             g.Fact(fact.ToString());
             GUILayout.BeginHorizontal();
             if (g.Btn(Loc.L("Хаах", "Close"))) g.Later(g.Close);
-            if (g.Btn(Loc.L("Дахин харвах", "Shoot again"), true)) g.Later(() => g.Swap(new ArcheryModal(g)));
+            if (g.Btn(Loc.L("Дахин харвах", "Shoot again"), true)) g.Later(() => { if (g.NaadamPlay("archery")) g.Swap(new ArcheryModal(g)); });
             GUILayout.EndHorizontal();
         }
     }

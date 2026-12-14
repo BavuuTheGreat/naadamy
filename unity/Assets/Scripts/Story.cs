@@ -47,6 +47,8 @@ public sealed partial class Game
     int StoryPart(string ch) => (int)SaveData.Get(V.story, ch);
     sealed class StoryMenu : Modal
     {
+        bool asked;
+        public override void Tick(Game g, float dt) { if (!asked && CHAPTERS.Count > 1 && !g.HasPass) { asked = true; g.StartCoroutine(g.RefreshPass()); } } // a pass bought on another device
         public override void Draw(Game g)
         {
             GUILayout.BeginHorizontal(); g.IconAt(StoryFace("chinggis", "smile", 0), 56); GUILayout.BeginVertical();
@@ -54,8 +56,15 @@ public sealed partial class Game
             GUILayout.EndVertical(); GUILayout.EndHorizontal();
             g.Text(Loc.L("Тэмүжин хэрхэн Чингис хаан болсныг “Монголын нууц товчоо”-нд бичсэнээр нь амьдарч үзээрэй. Тулалдаанд ор, түүний хүүхэд насыг туулж, түүхийн жинхэнэ баримтуудыг сур.",
                 "Live how Temüjin became Chinggis Khaan, as the Secret History of the Mongols tells it. Ride into battle, live through his childhood and learn the real history."));
-            foreach (var ch in CHAPTERS)
+            foreach (var (ch, i) in CHAPTERS.Select((c, i) => (c, i)))
             {
+                if (i > 0 && !g.HasPass) // from the 2nd chapter on: the Naadam pass (Pass.cs)
+                {
+                    g.Row(StoryFace("temujin", "stern", 0), ch.name.ToString(), ch.years.ToString(), true); g.EndRow();
+                    g.Small(ch.blurb.ToString());
+                    if (g.Btn(PassSoldHere ? Loc.L($"Наадамын эрхээр нээх · {PASS_PRICE}", $"Open with the Naadam pass · {PASS_PRICE}") : Loc.L("Наадамын эрхээр нээгдэнэ", "Opens with the Naadam pass"), false, 44)) g.Later(g.OpenPass);
+                    continue;
+                }
                 int part = g.StoryPart(ch.id); bool done = SaveData.Get(g.V.story, ch.id + ":done") > 0;
                 g.Row(StoryFace("temujin", "stern", 0), ch.name.ToString(), ch.years + (done ? " · " + Loc.L("Дууссан", "Finished") + " √" : part > 0 ? " · " + Loc.L($"{part}/{ch.parts.Length}-р хэсэг", $"part {part}/{ch.parts.Length}") : ""));
                 g.EndRow();
@@ -401,7 +410,7 @@ public sealed partial class Game
             var st = new GUIStyle(g.sLabel) { fontSize = Mathf.RoundToInt(U * Game.TALK), wordWrap = true, normal = { textColor = new Color(1, 0.97f, 0.9f) } };
             float th = st.CalcHeight(new GUIContent(l.text), tw * U) / U, n = l.choices?.Length ?? 0, oht = 0;
             for (int i = 0; i < n; i++) oht += Mathf.Max(38, g.sOpt.CalcHeight(new GUIContent(l.choices[i]), tw * U) / U) + 6; // an answer grows to fit its words
-            float h = Mathf.Max(pic * 0.72f + pad, pad + 26 + th + (n > 0 ? 10 + oht : 20) + pad), x = vw / 2 - w / 2, y = vh - h - 10;
+            float h = Mathf.Min(Mathf.Max(pic * 0.72f + pad, pad + 26 + th + (n > 0 ? 10 + oht : 20) + pad), vh - 80), x = vw / 2 - w / 2, y = vh - h - 10; // capped: long text and choices must not push the box off the top
             // a dark box with a gold frame; the portrait stands on its left, a little taller than the box
             g.Box(g.URect(x - 2, y - 2, w + 4, h + 4), Px.Col("#e0b04a")); g.Box(g.URect(x, y, w, h), new Color(0.04f, 0.03f, 0.07f, 0.94f));
             // the story_face sheet's mouth-open and blink cells draw the head at slightly different pixel offsets than the base cell, so toggling creates a ghost that reads as an extra mouth / extra pair of eyes (same bug the dialog bust had). Freeze the face at the closed-mouth cell until the sheet is re-authored with pixel-perfect head placement across all three cells.
@@ -431,7 +440,7 @@ public sealed partial class Game
         {
             float w = Mathf.Min(vw - 40, 520), U = g.UiScale;
             var st = new GUIStyle(g.sLabel) { fontSize = Mathf.RoundToInt(U * 16), wordWrap = true };
-            float th = st.CalcHeight(new GUIContent(cardText), (w - 40) * U) / U, h = th + 110, x = vw / 2 - w / 2, y = vh / 2 - h / 2;
+            float th = st.CalcHeight(new GUIContent(cardText), (w - 40) * U) / U, h = Mathf.Min(th + 110, vh - 16), x = vw / 2 - w / 2, y = vh / 2 - h / 2;
             g.Box(g.URect(0, 0, vw, vh), new Color(0, 0, 0, 0.45f));
             GUI.Box(g.URect(x, y, w, h), GUIContent.none, g.sPanel);
             GUI.Label(g.URect(x + 20, y + 18, w - 40, 28), "<b>" + cardTitle + "</b>", new GUIStyle(g.sTitle) { fontSize = Mathf.RoundToInt(U * 20) });

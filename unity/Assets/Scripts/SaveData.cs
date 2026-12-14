@@ -78,7 +78,6 @@ public sealed class SaveData
     public List<KV> stamps = new List<KV>();        // province id → when it was stamped (unix ms)
     public List<string> seenMarks = new List<string>(); // "province:landmark" visited on a trip
     public List<string> travelFam = new List<string>(); // provinces whose herder family you visited
-    public long aimagPass;                              // when the travel pass was bought (0: not yet)
     public string travelView = "2d";
     public List<KV> ach = new List<KV>();             // achievement id → when it was earned
     public List<KV> bichig = new List<KV>();          // Mongol script: letter/word id → best score
@@ -88,6 +87,8 @@ public sealed class SaveData
     public List<KV> story = new List<KV>();           // story mode: chapter id → the part reached; "<id>:done" once finished
     public string ticket = "";                      // multiplayer identity ticket (64 hex)
     public string fam = "";                         // the family code this child was added to (Family.cs)
+    public bool pass;                               // Наадамын эрх paid (Pass.cs; the server keeps the real record)
+    public List<KV> plays = new List<KV>();           // "<game>:<day>" → plays of a Naadam game that day without the pass (Game.NaadamPlay)
     public long charAt;                             // when the character (eth, aimag) was last chosen, for the cloud save
     // the server account this device last saw (Net.Sync): what the device has on top of it is progress still to upload
     public bool hasSrv;
@@ -151,7 +152,7 @@ public sealed class SaveData
     /** Fills in anything an older save didn't have. */
     SaveData Fix()
     {
-        ger ??= new GerSave(); shorn ??= new List<KV>(); fam ??= ""; server ??= ""; email ??= "";
+        ger ??= new GerSave(); shorn ??= new List<KV>(); plays ??= new List<KV>(); fam ??= ""; server ??= ""; email ??= "";
         if (room == null || room == "NUTAG") room = ""; // older saves: nobody lands in the main village any more
         if (gerBuilt && ger.stage == 0) { ger.stage = 9; ger.lot = lot.i; } // a ger bought before gers were built by hand
         if (string.IsNullOrEmpty(id)) id = Guid.NewGuid().ToString("N").Substring(0, 12);
