@@ -14,7 +14,7 @@ public static class Family
 #else
     public const string SCHEME = "http://";  // node server.js on the local Wi-Fi
 #endif
-    static string Url(string server) { string s = (server ?? "").Trim().TrimEnd('/'); if (s == "") return null; if (!s.StartsWith("http")) s = SCHEME + s; return s + "/api/family"; }
+    static string Url(string server, string path = "/api/family") { string s = (server ?? "").Trim().TrimEnd('/'); if (s == "") return null; if (!s.StartsWith("http")) s = SCHEME + s; return s + path; }
     static J Fail(string reason) => J.Parse("{\"ok\":false,\"reason\":" + J.Quote(reason) + "}");
     /** The grown-up PIN as typed at the parent gate or the PIN pad: in memory only, never saved (the device keeps its hash). */
     public static string pin = "";
@@ -27,10 +27,10 @@ public static class Family
         return g.App.profiles.Select(Kid).FirstOrDefault(p => p.fam == code && !string.IsNullOrEmpty(p.ticket));
     }
 
-    /** POST /api/family. done always gets an object: the server's answer, or { ok: false, reason: "offline" | "no-server" }. */
-    public static IEnumerator Post(string server, string body, Action<J> done)
+    /** POST /api/family (or another path). done always gets an object: the server's answer, or { ok: false, reason: "offline" | "no-server" }. */
+    public static IEnumerator Post(string server, string body, Action<J> done, string path = "/api/family")
     {
-        string url = Url(server);
+        string url = Url(server, path);
         if (url == null) { done(Fail("no-server")); yield break; }
         using (var r = new UnityWebRequest(url, "POST"))
         {

@@ -124,6 +124,18 @@ A memory's voice clip (Unity's `MemoryForm`, a WAV from `Wav.Save`) is kept on t
 |---|---|
 | `id, ticket`, and `op, coins, xp, owned, rod` as in `sync`, and/or `cloud` as in `cloud-save` | `{ ok, day, out }`: `out` holds what the socket would have sent, `sync-result` and/or `cloud`. Refused: `identity` or `erased` (403) |
 
+## Aimag Travel Pass (QPay)
+
+`POST /api/pass` with `{ act, id, ticket }` (see `server/pass.js`). Every answer is JSON; a wrong ticket gets 403 `identity`, a QPay error 502 `payment`, and `off` means the server has no `QPAY_USERNAME`, `QPAY_PASSWORD` and `QPAY_INVOICE_CODE`.
+
+| `act` | Answer |
+|---|---|
+| `status` | `{ ok, paid, at?, price? }`: has this player paid. The game asks when the pass screen opens, so a payment made on another device, or while the game was closed, still unlocks. |
+| `invoice` | `{ ok, paid: false, price, invoice, qr, short, urls }`: a new QPay invoice. `qr` is a base64 PNG, `short` QPay's short link, `urls` the bank apps (`name`, `link`). Already paid: `{ ok, paid: true, at }`. |
+| `check` | `{ ok, paid, at? }`: asks QPay about the player's last 5 invoices; the pass is recorded only when one is paid in full. |
+
+The price (9,900₮) is set by the server; the game's `PASS_PRICE` only shows it. QPay calls `GET /api/pass/qpay?p=<id>&k=<key>` when a payment goes through; the key is an HMAC only the server can make, and the call only runs `check`. The pass is kept in the player's progress record as `pass: { at, invoice, payment, amount }`.
+
 ## Private rooms
 
 `POST /api/room` (`server/room-codes.js`): JSON, 30 requests a minute per address (`429 busy`).
